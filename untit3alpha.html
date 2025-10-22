@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .tab.active {
+            color: #2c80ff;
+            border-bottom: 2px solid #2c80ff;
+        }
+        
+        .content {
+            display: none;
+        }
+        
+        .content.active {
+            display: block;
+        }
+        
+        .task {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #2c80ff;
+        }
+        
+        .task.completed {
+            border-left-color: #4CAF50;
+            background: #f0f9f0;
+        }
+        
+        .task h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .task p {
+            margin-bottom: 15px;
+            color: #666;
+        }
+        
+        button {
+            background: #2c80ff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        button:hover {
+            background: #1a6de8;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+            height: 30px;
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #2c80ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .success {
+            background: #e8f5e9;
+            color: #4CAF50;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #f44336;
+        }
+        
+        .code-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 6px;
+        }
+        
+        .code-box h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .hidden-input-container {
+            position: relative;
+            margin: 10px 0;
+        }
+        
+        .hidden-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            -webkit-text-security: disc;
+            font-size: 16px;
+            letter-spacing: 2px;
+        }
+        
+        .hidden-input:focus {
+            outline: none;
+            border-color: #2c80ff;
+        }
+        
+        .toggle-visibility {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .secret-code {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c80ff;
+            text-align: center;
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            border: 1px dashed #2c80ff;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 6px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c80ff;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" data-target="tasks">Tasks</button>
+            <button class="tab" data-target="converter">Converter</button>
+            <button class="tab" data-target="submitter">Submitter</button>
+        </div>
+        
+        <div class="content active" id="tasks">
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="completedTasks">0/3</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="currentStreak">0</div>
+                    <div class="stat-label">Streak</div>
+                </div>
+            </div>
+            
+            <div class="task active" id="task1">
+                <h3>Task 1: Follow Confirmation</h3>
+                <p>Do you follow official_ABody?</p>
+                <div class="loading">
+                    <div class="spinner" id="task1Loading"></div>
+                </div>
+                <button id="yesBtn">Yes I follow</button>
+                <div id="task1Result"></div>
+            </div>
+            
+            <div class="task" id="task2">
+                <h3>Task 2: Visit Channel</h3>
+                <p>Follow ABody, visit the YouTube channel</p>
+                <a href="https://www.youtube.com/@Official_Abody" target="_blank">
+                    <button>Visit YouTube Channel</button>
+                </a>
+                <div class="loading">
+                    <div class="spinner" id="task2Loading"></div>
+                </div>
+                <div id="task2Result"></div>
+            </div>
+            
+            <div class="task" id="task3">
+                <h3>Task 3: Enter Code</h3>
+                <p>What is the code that ABody has given in post/video?</p>
+                <div class="loading">
+                    <div class="spinner" id="task3Loading"></div>
+                </div>
+                <div class="hidden-input-container">
+                    <input type="password" class="hidden-input" id="codeInput" placeholder="Enter code">
+                    <button class="toggle-visibility" id="toggleCode">Show</button>
+                </div>
+                <button id="submitCodeBtn">Submit Code</button>
+                <div id="task3Result"></div>
+            </div>
+        </div>
+        
+        <div class="content" id="converter">
+            <div class="task">
+                <h3>Code Converter</h3>
+                <p>Convert between numbers and letters (1=A, 2=B, etc.)</p>
+                <p><small>Enter "SECONDARY" or "12345" to reveal the official code</small></p>
+                
+                <div class="hidden-input-container">
+                    <input type="text" class="hidden-input" id="converterInput" placeholder="Enter text or numbers">
+                </div>
+                <button id="convertBtn">Convert</button>
+                <div class="result" id="converterResult">Result will appear here</div>
+                
+                <div id="officialCodeContainer" style="display: none;">
+                    <h3>Official Code:</h3>
+                    <div class="secret-code" id="officialCode">1QW45A</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content" id="submitter">
+            <div class="code-box">
+                <h3>Submit Code: LABLE34</h3>
+                <p>Enter the code to access the special website</p>
+                <div class="hidden-input-container">
+                    <input type="password" class="hidden-input" id="lableInput" placeholder="Enter code">
+                    <button class="toggle-visibility" id="toggleLable">Show</button>
+                </div>
+                <button id="submitLableBtn">Submit Code</button>
+                <div id="lableResult"></div>
+            </div>
+            
+            <div class="code-box">
+                <h3>Submit Code: 1QW45A</h3>
+                <p>Enter the code to get the secret useful code</p>
+                <div class="hidden-input-container">
+                    <input type="password" class="hidden-input" id="secretInput" placeholder="Enter code">
+                    <button class="toggle-visibility" id="toggleSecret">Show</button>
+                </div>
+                <button id="submitSecretBtn">Submit Code</button>
+                <div id="secretResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab navigation
+        const tabs = document.querySelectorAll('.tab');
+        const contents = document.querySelectorAll('.content');
+        
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const targetId = this.getAttribute('data-target');
+                
+                // Update active tab
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Show target content
+                contents.forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(targetId).classList.add('active');
+            });
+        });
+        
+        // Task management
+        const tasks = document.querySelectorAll('.task');
+        const yesBtn = document.getElementById('yesBtn');
+        const codeInput = document.getElementById('codeInput');
+        const submitCodeBtn = document.getElementById('submitCodeBtn');
+        
+        // Loading elements
+        const task1Loading = document.getElementById('task1Loading');
+        const task2Loading = document.getElementById('task2Loading');
+        const task3Loading = document.getElementById('task3Loading');
+        
+        // Stats elements
+        const completedTasksEl = document.getElementById('completedTasks');
+        const currentStreakEl = document.getElementById('currentStreak');
+        
+        // Converter elements
+        const converterInput = document.getElementById('converterInput');
+        const convertBtn = document.getElementById('convertBtn');
+        const converterResult = document.getElementById('converterResult');
+        const officialCodeContainer = document.getElementById('officialCodeContainer');
+        
+        // Code submitter elements
+        const lableInput = document.getElementById('lableInput');
+        const submitLableBtn = document.getElementById('submitLableBtn');
+        const lableResult = document.getElementById('lableResult');
+        const secretInput = document.getElementById('secretInput');
+        const submitSecretBtn = document.getElementById('submitSecretBtn');
+        const secretResult = document.getElementById('secretResult');
+        
+        // Toggle buttons
+        const toggleCode = document.getElementById('toggleCode');
+        const toggleLable = document.getElementById('toggleLable');
+        const toggleSecret = document.getElementById('toggleSecret');
+        
+        // App state
+        let completedTasks = 0;
+        let currentStreak = 0;
+        let taskReady = {
+            task1: false,
+            task2: false,
+            task3: false
+        };
+        
+        // Initialize first task
+        startTaskTimer(1, 30);
+        
+        // Task 1: Follow confirmation
+        yesBtn.addEventListener('click', function() {
+            if (!taskReady.task1) {
+                document.getElementById('task1Result').innerHTML = '<div class="error">Please wait for loading to complete</div>';
+                return;
+            }
+            
+            tasks[0].classList.add('completed');
+            tasks[1].style.display = 'block';
+            completedTasks++;
+            updateStats();
+            document.getElementById('task1Result').innerHTML = '<div class="success">Task 1 completed! Task 2 is now available.</div>';
+            
+            // Start task 2 timer
+            startTaskTimer(2, 30);
+        });
+        
+        // Task 2: Timer starts when page loads
+        startTaskTimer(2, 30);
+        
+        // Task 3: Code submission
+        submitCodeBtn.addEventListener('click', function() {
+            if (!taskReady.task3) {
+                document.getElementById('task3Result').innerHTML = '<div class="error">Please wait for loading to complete</div>';
+                return;
+            }
+            
+            const userCode = codeInput.value.trim().toUpperCase();
+            
+            if (userCode === '1QW45A') {
+                tasks[2].classList.add('completed');
+                completedTasks++;
+                currentStreak++;
+                updateStats();
+                document.getElementById('task3Result').innerHTML = '<div class="success">Correct code! All tasks completed.</div>';
+            } else {
+                document.getElementById('task3Result').innerHTML = '<div class="error">Incorrect code. Please try again.</div>';
+                currentStreak = 0;
+                updateStats();
+            }
+        });
+        
+        // Code converter
+        convertBtn.addEventListener('click', function() {
+            const input = converterInput.value.trim();
+            let result = '';
+            
+            if (input === '') {
+                converterResult.textContent = 'Please enter something to convert';
+                return;
+            }
+            
+            // Check if input is the secondary code
+            if (input.toUpperCase() === 'SECONDARY' || input === '12345') {
+                officialCodeContainer.style.display = 'block';
+                converterResult.innerHTML = '<div class="success">Secondary code accepted! Official code revealed.</div>';
+                return;
+            }
+            
+            // Check if input is numbers (convert to letters)
+            if (/^\d+$/.test(input)) {
+                result = convertNumbersToLetters(input);
+            } 
+            // Check if input is letters (convert to numbers)
+            else if (/^[A-Za-z]+$/.test(input)) {
+                result = convertLettersToNumbers(input.toUpperCase());
+            } 
+            // Mixed input
+            else {
+                result = convertMixedInput(input);
+            }
+            
+            converterResult.textContent = result;
+        });
+        
+        // Code submitter - LABLE34
+        submitLableBtn.addEventListener('click', function() {
+            const userCode = lableInput.value.trim().toUpperCase();
+            
+            if (userCode === 'LABLE34') {
+                lableResult.innerHTML = '<div class="success">Code accepted! Redirecting...</div>';
+                setTimeout(function() {
+                    window.open('https://sites.google.com/view/codesfortaskmanager/home', '_blank');
+                }, 1000);
+            } else {
+                lableResult.innerHTML = '<div class="error">Invalid code.</div>';
+            }
+        });
+        
+        // Code submitter - 1QW45A
+        submitSecretBtn.addEventListener('click', function() {
+            const userCode = secretInput.value.trim().toUpperCase();
+            
+            if (userCode === '1QW45A') {
+                secretResult.innerHTML = '<div class="success">Code accepted! Secret code: <div class="secret-code">213348</div></div>';
+            } else {
+                secretResult.innerHTML = '<div class="error">Invalid code.</div>';
+            }
+        });
+        
+        // Toggle password visibility
+        toggleCode.addEventListener('click', function() {
+            if (codeInput.type === 'password') {
+                codeInput.type = 'text';
+                toggleCode.textContent = 'Hide';
+            } else {
+                codeInput.type = 'password';
+                toggleCode.textContent = 'Show';
+            }
+        });
+        
+        toggleLable.addEventListener('click', function() {
+            if (lableInput.type === 'password') {
+                lableInput.type = 'text';
+                toggleLable.textContent = 'Hide';
+            } else {
+                lableInput.type = 'password';
+                toggleLable.textContent = 'Show';
+            }
+        });
+        
+        toggleSecret.addEventListener('click', function() {
+            if (secretInput.type === 'password') {
+                secretInput.type = 'text';
+                toggleSecret.textContent = 'Hide';
+            } else {
+                secretInput.type = 'password';
+                toggleSecret.textContent = 'Show';
+            }
+        });
+        
+        // Convert numbers to letters (1=A, 2=B, ..., 26=Z)
+        function convertNumbersToLetters(numbers) {
+            let result = '';
+            for (let i = 0; i < numbers.length; i++) {
+                const num = parseInt(numbers[i]);
+                if (num >= 1 && num <= 26) {
+                    result += String.fromCharCode(64 + num);
+                } else {
+                    result += numbers[i];
+                }
+            }
+            return result;
+        }
+        
+        // Convert letters to numbers (A=1, B=2, ..., Z=26)
+        function convertLettersToNumbers(letters) {
+            let result = '';
+            for (let i = 0; i < letters.length; i++) {
+                const charCode = letters.charCodeAt(i);
+                if (charCode >= 65 && charCode <= 90) {
+                    result += (charCode - 64) + ' ';
+                } else {
+                    result += letters[i];
+                }
+            }
+            return result.trim();
+        }
+        
+        // Convert mixed input
+        function convertMixedInput(input) {
+            let result = '';
+            for (let i = 0; i < input.length; i++) {
+                if (/[0-9]/.test(input[i])) {
+                    const num = parseInt(input[i]);
+                    if (num >= 1 && num <= 26) {
+                        result += String.fromCharCode(64 + num);
+                    } else {
+                        result += input[i];
+                    }
+                } else {
+                    result += input[i];
+                }
+            }
+            return result;
+        }
+        
+        // Start task timer with loading circle
+        function startTaskTimer(taskNumber, duration, requireCompletion = false) {
+            const loadingElement = document.getElementById(`task${taskNumber}Loading`);
+            
+            // Show loading circle
+            loadingElement.style.display = 'block';
+            taskReady[`task${taskNumber}`] = false;
+            
+            let timeLeft = duration;
+            
+            const timer = setInterval(function() {
+                timeLeft--;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    loadingElement.style.display = 'none';
+                    taskReady[`task${taskNumber}`] = true;
+                    
+                    if (taskNumber === 2 && requireCompletion) {
+                        tasks[1].classList.add('completed');
+                        tasks[2].style.display = 'block';
+                        completedTasks++;
+                        updateStats();
+                        document.getElementById('task2Result').innerHTML = '<div class="success">Task 2 completed! Task 3 is now available.</div>';
+                        
+                        // Start task 3 timer
+                        startTaskTimer(3, 30);
+                    }
+                }
+            }, 1000);
+        }
+        
+        // Update stats display
+        function updateStats() {
+            completedTasksEl.textContent = `${completedTasks}/3`;
+            currentStreakEl.textContent = currentStreak;
+        }
+    </script>
+</body>
+</html>
