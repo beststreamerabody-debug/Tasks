@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .menu {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #eaeaea;
+            padding-bottom: 15px;
+        }
+        
+        .menu-btn {
+            background-color: #ffffff;
+            color: #4a6ee0;
+            border: 2px solid #4a6ee0;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+        
+        .menu-btn:hover, .menu-btn.active {
+            background-color: #4a6ee0;
+            color: white;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .task {
+            margin-bottom: 25px;
+            padding: 20px;
+            background-color: #f9fafc;
+            border-radius: 10px;
+            border-left: 5px solid #4a6ee0;
+            display: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .task.active {
+            display: block;
+        }
+        
+        .task.completed {
+            border-left-color: #2ecc71;
+            background-color: #f0f9f4;
+        }
+        
+        button {
+            background-color: #4a6ee0;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 10px 5px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            background-color: #3a5ec0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        input {
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background-color: white;
+            color: #333;
+            font-size: 16px;
+            width: 100%;
+            max-width: 300px;
+            transition: border 0.2s;
+        }
+        
+        input:focus {
+            border-color: #4a6ee0;
+            outline: none;
+        }
+        
+        input[type="password"] {
+            letter-spacing: 3px;
+            font-weight: 600;
+        }
+        
+        .loading-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+            height: 40px;
+        }
+        
+        .loading-circle {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #e0e0e0;
+            border-top: 3px solid #4a6ee0;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f9fafc;
+            border-radius: 8px;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            border: 1px solid #eaeaea;
+        }
+        
+        .success {
+            color: #2ecc71;
+            background-color: #f0f9f4;
+            border-color: #d4edda;
+        }
+        
+        .error {
+            color: #e74c3c;
+            background-color: #fdf2f2;
+            border-color: #f5c6cb;
+        }
+        
+        .code-display {
+            font-size: 20px;
+            letter-spacing: 2px;
+            background-color: #f0f4ff;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            text-align: center;
+            color: #4a6ee0;
+            border: 1px solid #d0d8f8;
+        }
+        
+        .link-btn {
+            display: inline-block;
+            background-color: #4a6ee0;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 10px 5px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            text-decoration: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .link-btn:hover {
+            background-color: #3a5ec0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .stat-box {
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eaeaea;
+        }
+        
+        .stat-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #4a6ee0;
+        }
+        
+        .submit-box {
+            background-color: #f9fafc;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #4a6ee0;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        h2 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #4a6ee0;
+            text-align: center;
+        }
+        
+        h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #4a6ee0;
+        }
+        
+        p {
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            color: #555;
+        }
+        
+        .hidden-input {
+            position: relative;
+            margin: 15px 0;
+        }
+        
+        .hidden-input input {
+            padding-right: 50px;
+        }
+        
+        .toggle-visibility {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #4a6ee0;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 5px;
+            font-weight: 600;
+        }
+        
+        .task-instruction {
+            background-color: #f0f4ff;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+            border-left: 3px solid #4a6ee0;
+            font-size: 14px;
+        }
+        
+        @media (min-width: 768px) {
+            .container {
+                max-width: 900px;
+                padding: 30px;
+            }
+            
+            .menu-btn, button, .link-btn {
+                padding: 14px 24px;
+                font-size: 16px;
+            }
+            
+            input {
+                padding: 14px;
+                font-size: 16px;
+                max-width: 400px;
+            }
+            
+            h2 {
+                font-size: 28px;
+            }
+            
+            h3 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="menu">
+            <button class="menu-btn active" data-target="tasks">Tasks</button>
+            <button class="menu-btn" data-target="converter">Converter</button>
+            <button class="menu-btn" data-target="submitter">Code Submitter</button>
+        </div>
+        
+        <section class="section active" id="tasks">
+            <h2>Task Manager</h2>
+            
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-value" id="completedTasks">0/3</div>
+                    <div>Completed</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="currentStreak">0</div>
+                    <div>Streak</div>
+                </div>
+            </div>
+            
+            <div class="task active" id="task1">
+                <h3>Task 1: Follow Confirmation</h3>
+                <p>Do you follow official_ABody?</p>
+                <div class="task-instruction">
+                    <p>Click the button below to confirm you follow the channel</p>
+                </div>
+                <div class="loading-container">
+                    <div class="loading-circle" id="task1Loading"></div>
+                </div>
+                <button id="yesBtn">Yes I follow</button>
+            </div>
+            
+            <div class="task" id="task2">
+                <h3>Task 2: Visit Channel</h3>
+                <p>Follow ABody, visit the YouTube channel:</p>
+                <div class="task-instruction">
+                    <p>Click the link to visit the YouTube channel</p>
+                </div>
+                <a href="https://www.youtube.com/@Official_Abody" target="_blank" class="link-btn" id="channelLink">
+                    Visit YouTube Channel
+                </a>
+                <div class="loading-container">
+                    <div class="loading-circle" id="task2Loading"></div>
+                </div>
+            </div>
+            
+            <div class="task" id="task3">
+                <h3>Task 3: Enter Code</h3>
+                <p>What is the code that ABody has given in post/video?</p>
+                <div class="task-instruction">
+                    <p>Enter the code you found in the video or post</p>
+                </div>
+                <div class="loading-container">
+                    <div class="loading-circle" id="task3Loading"></div>
+                </div>
+                <input type="text" id="codeInput" placeholder="Enter code here">
+                <button id="submitCodeBtn">Submit Code</button>
+                <div id="codeResult"></div>
+            </div>
+        </section>
+        
+        <section class="section" id="converter">
+            <h2>Code Converter</h2>
+            <p>Convert between numbers and letters (1=A, 2=B, etc.)</p>
+            <p><strong>Tip:</strong> Enter "SECONDARY" or "12345" to reveal the official code</p>
+            
+            <div>
+                <input type="text" id="converterInput" placeholder="Enter text or numbers">
+                <button id="convertBtn">Convert</button>
+            </div>
+            
+            <div class="result" id="converterResult">
+                Result will appear here
+            </div>
+            
+            <div id="officialCodeContainer" style="display: none; margin-top: 20px;">
+                <h3>Official Code:</h3>
+                <div class="code-display" id="officialCode">1QW45A</div>
+            </div>
+        </section>
+        
+        <section class="section" id="submitter">
+            <h2>Code Submitter</h2>
+            
+            <div class="submit-box">
+                <h3>Submit Code: LABLE34</h3>
+                <p>Enter the code to access the special website</p>
+                <div class="hidden-input">
+                    <input type="password" id="lableInput" placeholder="Enter secret code">
+                    <button class="toggle-visibility" id="toggleLable">Show</button>
+                </div>
+                <button id="submitLableBtn">Submit Code</button>
+                <div id="lableResult"></div>
+            </div>
+            
+            <div class="submit-box">
+                <h3>Submit Code: 1QW45A</h3>
+                <p>Enter the code to get the secret useful code</p>
+                <div class="hidden-input">
+                    <input type="password" id="secretInput" placeholder="Enter secret code">
+                    <button class="toggle-visibility" id="toggleSecret">Show</button>
+                </div>
+                <button id="submitSecretBtn">Submit Code</button>
+                <div id="secretResult"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Menu navigation
+        const menuBtns = document.querySelectorAll('.menu-btn');
+        const sections = document.querySelectorAll('.section');
+        
+        menuBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const targetId = this.getAttribute('data-target');
+                
+                // Update active menu button
+                menuBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Hide all sections
+                sections.forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                // Show target section
+                document.getElementById(targetId).classList.add('active');
+            });
+        });
+        
+        // Task management
+        const tasks = document.querySelectorAll('.task');
+        const yesBtn = document.getElementById('yesBtn');
+        const channelLink = document.getElementById('channelLink');
+        const codeInput = document.getElementById('codeInput');
+        const submitCodeBtn = document.getElementById('submitCodeBtn');
+        const codeResult = document.getElementById('codeResult');
+        
+        // Loading elements
+        const task1Loading = document.getElementById('task1Loading');
+        const task2Loading = document.getElementById('task2Loading');
+        const task3Loading = document.getElementById('task3Loading');
+        
+        // Stats elements
+        const completedTasksEl = document.getElementById('completedTasks');
+        const currentStreakEl = document.getElementById('currentStreak');
+        
+        // Converter elements
+        const converterInput = document.getElementById('converterInput');
+        const convertBtn = document.getElementById('convertBtn');
+        const converterResult = document.getElementById('converterResult');
+        const officialCodeContainer = document.getElementById('officialCodeContainer');
+        
+        // Code submitter elements
+        const lableInput = document.getElementById('lableInput');
+        const submitLableBtn = document.getElementById('submitLableBtn');
+        const lableResult = document.getElementById('lableResult');
+        const secretInput = document.getElementById('secretInput');
+        const submitSecretBtn = document.getElementById('submitSecretBtn');
+        const secretResult = document.getElementById('secretResult');
+        const toggleLable = document.getElementById('toggleLable');
+        const toggleSecret = document.getElementById('toggleSecret');
+        
+        // App state
+        let completedTasks = 0;
+        let currentStreak = 0;
+        let taskReady = {
+            task1: false,
+            task2: false,
+            task3: false
+        };
+        
+        // Initialize first task
+        startTaskTimer(1, 30);
+        
+        // Task 1: Follow confirmation
+        yesBtn.addEventListener('click', function() {
+            if (!taskReady.task1) {
+                codeResult.innerHTML = '<div class="error">Please wait for loading to complete</div>';
+                return;
+            }
+            
+            tasks[0].classList.add('completed');
+            tasks[1].style.display = 'block';
+            completedTasks++;
+            updateStats();
+            codeResult.innerHTML = '<div class="success">Task 1 completed! Task 2 is now available.</div>';
+            
+            // Start task 2 timer
+            startTaskTimer(2, 30);
+        });
+        
+        // Task 2: Timer starts when link is clicked
+        channelLink.addEventListener('click', function() {
+            if (!taskReady.task2) {
+                startTaskTimer(2, 30, true);
+            }
+        });
+        
+        // Task 3: Code submission
+        submitCodeBtn.addEventListener('click', function() {
+            if (!taskReady.task3) {
+                codeResult.innerHTML = '<div class="error">Please wait for loading to complete</div>';
+                return;
+            }
+            
+            const userCode = codeInput.value.trim().toUpperCase();
+            
+            if (userCode === '1QW45A') {
+                tasks[2].classList.add('completed');
+                completedTasks++;
+                currentStreak++;
+                updateStats();
+                codeResult.innerHTML = '<div class="success">Correct code! All tasks completed.</div>';
+            } else {
+                codeResult.innerHTML = '<div class="error">Incorrect code. Please try again.</div>';
+                currentStreak = 0;
+                updateStats();
+            }
+        });
+        
+        // Code converter
+        convertBtn.addEventListener('click', function() {
+            const input = converterInput.value.trim();
+            let result = '';
+            
+            if (input === '') {
+                converterResult.textContent = 'Please enter something to convert';
+                return;
+            }
+            
+            // Check if input is the secondary code
+            if (input.toUpperCase() === 'SECONDARY' || input === '12345') {
+                officialCodeContainer.style.display = 'block';
+                converterResult.innerHTML = '<div class="success">Secondary code accepted! Official code revealed.</div>';
+                return;
+            }
+            
+            // Check if input is numbers (convert to letters)
+            if (/^\d+$/.test(input)) {
+                result = convertNumbersToLetters(input);
+            } 
+            // Check if input is letters (convert to numbers)
+            else if (/^[A-Za-z]+$/.test(input)) {
+                result = convertLettersToNumbers(input.toUpperCase());
+            } 
+            // Mixed input
+            else {
+                result = convertMixedInput(input);
+            }
+            
+            converterResult.textContent = result;
+        });
+        
+        // Code submitter - LABLE34
+        submitLableBtn.addEventListener('click', function() {
+            const userCode = lableInput.value.trim().toUpperCase();
+            
+            if (userCode === 'L_____?') {
+                lableResult.innerHTML = '<div class="success">Code accepted! Redirecting...</div>';
+                setTimeout(function() {
+                    window.open('https://sites.google.com/view/codesfortaskmanager/home', '_blank');
+                }, 1000);
+            } else {
+                lableResult.innerHTML = '<div class="error">Invalid code.</div>';
+            }
+        });
+        
+        // Code submitter - 1_____?
+        submitSecretBtn.addEventListener('click', function() {
+            const userCode = secretInput.value.trim().toUpperCase();
+            
+            if (userCode === '1QW45A') {
+                secretResult.innerHTML = '<div class="success">Code accepted! Secret code: <span class="code-display">213348</span></div>';
+            } else {
+                secretResult.innerHTML = '<div class="error">Invalid code.</div>';
+            }
+        });
+        
+        // Toggle password visibility
+        toggleLable.addEventListener('click', function() {
+            if (lableInput.type === 'password') {
+                lableInput.type = 'text';
+                toggleLable.textContent = 'Hide';
+            } else {
+                lableInput.type = 'password';
+                toggleLable.textContent = 'Show';
+            }
+        });
+        
+        toggleSecret.addEventListener('click', function() {
+            if (secretInput.type === 'password') {
+                secretInput.type = 'text';
+                toggleSecret.textContent = 'Hide';
+            } else {
+                secretInput.type = 'password';
+                toggleSecret.textContent = 'Show';
+            }
+        });
+        
+        // Convert numbers to letters (1=A, 2=B, ..., 26=Z)
+        function convertNumbersToLetters(numbers) {
+            let result = '';
+            for (let i = 0; i < numbers.length; i++) {
+                const num = parseInt(numbers[i]);
+                if (num >= 1 && num <= 26) {
+                    result += String.fromCharCode(64 + num);
+                } else {
+                    result += numbers[i];
+                }
+            }
+            return result;
+        }
+        
+        // Convert letters to numbers (A=1, B=2, ..., Z=26)
+        function convertLettersToNumbers(letters) {
+            let result = '';
+            for (let i = 0; i < letters.length; i++) {
+                const charCode = letters.charCodeAt(i);
+                if (charCode >= 65 && charCode <= 90) {
+                    result += (charCode - 64) + ' ';
+                } else {
+                    result += letters[i];
+                }
+            }
+            return result.trim();
+        }
+        
+        // Convert mixed input
+        function convertMixedInput(input) {
+            let result = '';
+            for (let i = 0; i < input.length; i++) {
+                if (/[0-9]/.test(input[i])) {
+                    const num = parseInt(input[i]);
+                    if (num >= 1 && num <= 26) {
+                        result += String.fromCharCode(64 + num);
+                    } else {
+                        result += input[i];
+                    }
+                } else {
+                    result += input[i];
+                }
+            }
+            return result;
+        }
+        
+        // Start task timer with loading circle
+        function startTaskTimer(taskNumber, duration, requireCompletion = false) {
+            const loadingElement = document.getElementById(`task${taskNumber}Loading`);
+            
+            // Show loading circle
+            loadingElement.style.display = 'block';
+            taskReady[`task${taskNumber}`] = false;
+            
+            let timeLeft = duration;
+            
+            const timer = setInterval(function() {
+                timeLeft--;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    loadingElement.style.display = 'none';
+                    taskReady[`task${taskNumber}`] = true;
+                    
+                    if (taskNumber === 2 && requireCompletion) {
+                        tasks[1].classList.add('completed');
+                        tasks[2].style.display = 'block';
+                        completedTasks++;
+                        updateStats();
+                        codeResult.innerHTML = '<div class="success">Task 2 completed! Task 3 is now available.</div>';
+                        
+                        // Start task 3 timer
+                        startTaskTimer(3, 30);
+                    }
+                }
+            }, 1000);
+        }
+        
+        // Update stats display
+        function updateStats() {
+            completedTasksEl.textContent = `${completedTasks}/3`;
+            currentStreakEl.textContent = currentStreak;
+        }
+    </script>
+</body>
+</html>
